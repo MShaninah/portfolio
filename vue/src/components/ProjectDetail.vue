@@ -19,12 +19,12 @@
 
           <div>
             <div class="text-xs font-semibold uppercase tracking-widest text-white/60">Overview</div>
-            <p class="mt-2 text-sm leading-relaxed text-white/75">{{ project.summary }}</p>
+            <p class="mt-2 whitespace-pre-line text-sm leading-relaxed text-white/75">{{ project.summary }}</p>
           </div>
 
           <div class="h-px bg-white/10" />
 
-          <div class="grid gap-4 sm:grid-cols-2">
+          <div class="grid gap-4" :class="project.stack?.length ? 'sm:grid-cols-2' : ''">
             <div>
               <div class="text-xs font-semibold uppercase tracking-widest text-white/60">Key highlights</div>
               <ul class="mt-3 space-y-2 text-sm text-white/75">
@@ -35,21 +35,10 @@
               </ul>
             </div>
 
-            <div>
+            <div v-if="project.stack?.length">
               <div class="text-xs font-semibold uppercase tracking-widest text-white/60">Stack</div>
               <div class="mt-3 flex flex-wrap gap-2">
                 <span v-for="t in project.stack" :key="t" class="badge-outline">{{ t }}</span>
-              </div>
-            </div>
-          </div>
-
-          <div class="h-px bg-white/10" />
-
-          <div>
-            <div class="text-xs font-semibold uppercase tracking-widest text-white/60">Add to this page</div>
-            <div class="mt-3 grid gap-3">
-              <div v-for="x in addList" :key="x" class="rounded-xl border border-white/10 bg-white/5 p-3 text-sm text-white/70">
-                {{ x }}
               </div>
             </div>
           </div>
@@ -57,21 +46,15 @@
       </GlassCard>
 
       <div class="space-y-6">
-        <GlassCard>
+        <GlassCard v-if="project.links?.some((l) => l.href)">
           <div class="p-6 space-y-3">
             <div class="text-base font-semibold text-white">Links</div>
-            <button v-for="l in project.links" :key="l.label" class="btn-outline w-full justify-between flex" @click="open(l.href)">
+            <button v-for="l in project.links.filter((l) => l.href)" :key="l.label" class="btn-outline w-full justify-between flex" @click="open(l.href)">
               <span class="inline-flex items-center gap-2">
                 <component :is="l.icon || ArrowUpRight" class="h-4 w-4" /> {{ l.label }}
               </span>
               <ArrowUpRight class="h-4 w-4" />
             </button>
-          </div>
-        </GlassCard>
-
-        <GlassCard>
-          <div class="p-6 text-sm text-white/70">
-            Add one strong visual per project. Keep the text short; let the proof (screenshots, links, metrics) do the work.
           </div>
         </GlassCard>
       </div>
@@ -98,12 +81,6 @@ interface Project {
   category: 'Backend' | 'AI' | 'Enterprise' | 'IoT'
 }
 
-const addList = [
-  '1–2 screenshots (or a short GIF) showing the UI/output',
-  'A short architecture diagram (optional)',
-  'A clear note on what’s public vs private (client work)',
-  'Numbers if available (latency, cost, volume, stability)'
-]
 
 defineProps<{ project: Project }>()
 
