@@ -14,7 +14,7 @@
     </div>
 
     <div class="px-6 pb-6 space-y-4">
-      <p class="text-sm leading-relaxed text-white/70">{{ p.summary }}</p>
+      <p class="line-clamp-3 text-sm leading-relaxed text-white/70">{{ p.summary }}</p>
 
       <div class="flex flex-wrap gap-2">
         <span v-for="t in p.stack" :key="t" class="badge-outline">{{ t }}</span>
