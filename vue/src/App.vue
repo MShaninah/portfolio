@@ -173,8 +173,9 @@
                           :style="{ '--brand': brandColor(name) }"
                       >
                         <span class="skill-logo flex h-5 w-5 shrink-0 items-center justify-center overflow-hidden rounded-full bg-white/10 text-[9px] text-white/70 select-none" aria-hidden="true">
-                          <template v-if="skillLogo(name)">
-                            <img :src="skillLogo(name)!" alt="" class="h-4 w-4 object-contain" loading="lazy" referrerpolicy="no-referrer" @error="onIconError" />
+                          <component :is="skillIcon(name)!.icon" v-if="skillIcon(name)?.icon" class="h-3.5 w-3.5 text-white/80" />
+                          <template v-else-if="skillIcon(name)?.src">
+                            <img :src="skillIcon(name)!.src" alt="" class="h-4 w-4 object-contain" :class="{ invert: skillIcon(name)!.mono }" loading="lazy" referrerpolicy="no-referrer" @error="onIconError" />
                             <span class="fallback-text hidden">{{ logoText(name) }}</span>
                           </template>
                           <span v-else>{{ logoText(name) }}</span>
@@ -293,14 +294,14 @@
 </template>
 
 <script setup lang="ts">
-import {computed, markRaw, onMounted, ref, watch} from "vue";
+import {computed, markRaw, onMounted, ref, watch, type Component} from "vue";
 import {i18n} from "./i18n";
 import {useI18n} from "vue-i18n";
 import {getPortfolio, cvDownloadUrl} from "./api/portfolio"
 import { getToken } from "./api/admin"
 import { sendContact } from "./api/contact"
 
-import {ArrowUpRight, Copy, Download, Github, Linkedin, Mail, MapPin, Phone,} from "lucide-vue-next";
+import {ArrowUpRight, AudioLines, Braces, Copy, Download, Github, Languages, Linkedin, Mail, MapPin, Phone, Radar, ShieldCheck, SlidersHorizontal,} from "lucide-vue-next";
 import NeonBG from './components/NeonBG.vue'
 import GlassCard from './components/GlassCard.vue'
 import SectionKicker from './components/SectionKicker.vue'
@@ -588,51 +589,66 @@ function logoText(name: string): string {
   return letters.toUpperCase() || name.slice(0, 1).toUpperCase()
 }
 
-type IconSource = 'dev' | 'si';
+type IconConfig =
+  | { dev: string; variant?: string; mono?: boolean } // devicon slug; mono = black logo, inverted on the dark theme
+  | { icon: Component }                                // lucide icon for skills without a brand logo
 
-interface IconConfig {
-  slug: string;
-  source: IconSource;
-  variant?: string;
-}
-
+// Exact names are tried first, then the first key contained in the name, so
+// specific keys must come before short generic ones ("three.js" before "js",
+// "github actions" before "git", "hardening" before "linux").
 const ICON_MAP: Record<string, IconConfig> = {
-  'php': { slug: 'php', source: 'dev' },
-  'symfony': { slug: 'symfony', source: 'dev' },
-  'drupal': { slug: 'drupal', source: 'dev' },
-  'sql': { slug: 'mysql', source: 'dev' },
-  'postgres': { slug: 'postgresql', source: 'dev' },
-  'mysql': { slug: 'mysql', source: 'dev' },
-  'python': { slug: 'python', source: 'dev' },
-  'docker': { slug: 'docker', source: 'dev' },
-  'linux': { slug: 'linux', source: 'dev' },
-  'git': { slug: 'git', source: 'dev' },
-  'vue': { slug: 'vuejs', source: 'dev' },
-  'javascript': { slug: 'javascript', source: 'dev' },
-  'js': { slug: 'javascript', source: 'dev' },
-  'twig': { slug: 'twig', source: 'si' },
-  'rest': { slug: 'postman', source: 'dev', variant: 'plain' },
-  'testing': { slug: 'jest', source: 'dev', variant: 'plain' },
-  'test': { slug: 'jest', source: 'dev', variant: 'plain' },
-  'whisper': { slug: 'openai', source: 'si' },
-  'asr': { slug: 'openai', source: 'si' },
+  'three.js': { dev: 'threejs', mono: true },
+  'github actions': { dev: 'githubactions' },
+  'hardening': { icon: ShieldCheck },
+  'wazuh': { icon: Radar },
+  'twig': { icon: Braces },
+  'nlp': { icon: Languages },
+  'fine-tuning': { icon: SlidersHorizontal },
+  'asr': { icon: AudioLines },
+  'whisper': { icon: AudioLines },
+  'hugging face': { dev: 'huggingface' },
+  'pytorch': { dev: 'pytorch' },
+  'tensorflow': { dev: 'tensorflow' },
+  'opencv': { dev: 'opencv' },
+  'scikit': { dev: 'scikitlearn' },
+  'fastapi': { dev: 'fastapi' },
+  'graphql': { dev: 'graphql', variant: 'plain' },
+  'prometheus': { dev: 'prometheus' },
+  'grafana': { dev: 'grafana' },
+  'k8s': { dev: 'kubernetes' },
+  'kubernetes': { dev: 'kubernetes' },
+  'ansible': { dev: 'ansible', mono: true },
+  'nodered': { dev: 'nodered' },
+  'node-red': { dev: 'nodered' },
+  'flutter': { dev: 'flutter' },
+  'cloudflare': { dev: 'cloudflare' },
+  'css': { dev: 'css3' },
+  'php': { dev: 'php' },
+  'symfony': { dev: 'symfony', mono: true },
+  'drupal': { dev: 'drupal' },
+  'postgres': { dev: 'postgresql' },
+  'mysql': { dev: 'mysql' },
+  'sql': { dev: 'mysql' },
+  'python': { dev: 'python' },
+  'docker': { dev: 'docker' },
+  'linux': { dev: 'linux' },
+  'vue': { dev: 'vuejs' },
+  'javascript': { dev: 'javascript' },
+  'js': { dev: 'javascript' },
+  'git': { dev: 'git' },
+  'rest': { dev: 'postman', variant: 'plain' },
+  'test': { dev: 'jest', variant: 'plain' },
 };
 
-function skillLogo(name: string): string | null {
+function skillIcon(name: string): { src?: string; icon?: Component; mono?: boolean } | null {
   const n = name.toLowerCase().trim();
-
-  let config = ICON_MAP[n];
-
-  if (!config) {
-    const key = Object.keys(ICON_MAP).find(k => n.includes(k));
-    if (key) config = ICON_MAP[key];
-  }
-
+  const config = ICON_MAP[n] ?? ICON_MAP[Object.keys(ICON_MAP).find((k) => n.includes(k)) ?? ''];
   if (!config) return null;
-
-  return config.source === 'dev'
-      ? `https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/${config.slug}/${config.slug}-${config.variant || 'original'}.svg`
-      : `https://cdn.jsdelivr.net/npm/simple-icons@v11/icons/${config.slug}.svg`;
+  if ('icon' in config) return { icon: config.icon };
+  return {
+    src: `https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/${config.dev}/${config.dev}-${config.variant || 'original'}.svg`,
+    mono: config.mono,
+  };
 }
 function onIconError(e: Event) {
   const img = e.target as HTMLImageElement
