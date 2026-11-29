@@ -161,30 +161,27 @@
                 <div class="text-base font-semibold text-white">{{ g.title }}</div>
                 <div class="mt-1 text-sm text-white/60">{{ g.desc }}</div>
 
-                <div class="mt-4 space-y-3">
-                  <div
-                      v-for="it in g.items"
-                      :key="it.name"
-                      class="skill-item group flex items-center justify-between rounded-xl border border-white/10 bg-white/5 px-3 py-2 relative overflow-hidden"
-                      :style="{ '--brand': brandColor(it.name) }"
-                  >
-                    <!-- Fading logo from the left -->
-                    <div class="skill-logo absolute left-3 flex h-6 w-6 items-center justify-center rounded-md bg-white/10 text-[10px] text-white/70 opacity-0 -translate-x-2 transition-all duration-300 ease-out group-hover:opacity-100 group-hover:translate-x-0 select-none overflow-hidden">
-                      <template v-if="skillLogo(it.name)">
-                        <img :src="skillLogo(it.name)!" :alt="it.name + ' logo'" class="h-6 w-6 object-contain" loading="lazy" referrerpolicy="no-referrer" @error="onIconError" />
-                        <span class="fallback-text hidden">{{ logoText(it.name) }}</span>
-                      </template>
-                      <template v-else>
-                        <span>{{ logoText(it.name) }}</span>
-                      </template>
-                    </div>
-
-                    <!-- Reserve space so text doesn't jump when logo appears -->
-                    <div class="flex items-center pl-8">
-                      <span class="skill-title text-sm text-white/80 transition-transform duration-300 ease-out group-hover:translate-x-1">{{ it.name }}</span>
-                    </div>
-
-                    <span class="badge-secondary z-10">{{ it.level }}</span>
+                <div class="mt-5 space-y-4">
+                  <div v-for="lvl in g.levels" :key="lvl.key">
+                    <div class="text-[11px] font-semibold uppercase tracking-widest text-white/45">{{ lvl.label }}</div>
+                    <ul class="mt-2 flex flex-wrap gap-2">
+                      <li
+                          v-for="name in lvl.items"
+                          :key="name"
+                          class="skill-item inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 py-1 pl-1.5 pr-3 text-sm"
+                          :class="lvl.key === 'advanced' ? 'text-white/90' : 'text-white/70'"
+                          :style="{ '--brand': brandColor(name) }"
+                      >
+                        <span class="skill-logo flex h-5 w-5 shrink-0 items-center justify-center overflow-hidden rounded-full bg-white/10 text-[9px] text-white/70 select-none" aria-hidden="true">
+                          <template v-if="skillLogo(name)">
+                            <img :src="skillLogo(name)!" alt="" class="h-4 w-4 object-contain" loading="lazy" referrerpolicy="no-referrer" @error="onIconError" />
+                            <span class="fallback-text hidden">{{ logoText(name) }}</span>
+                          </template>
+                          <span v-else>{{ logoText(name) }}</span>
+                        </span>
+                        <span class="skill-title">{{ name }}</span>
+                      </li>
+                    </ul>
                   </div>
                 </div>
               </div>
@@ -513,11 +510,16 @@ const skillGroups = computed(() =>
     .map((key) => ({
       title: t(`skills.categories.${key}.title`),
       desc: t(`skills.categories.${key}.desc`),
-      items: apiSkills.value
-        .filter((s) => s.category === key)
-        .map((s) => ({ name: s.name, level: t(`skills.levels.${s.level}`) })),
+      // one label per level instead of a badge on every skill; strongest first
+      levels: (["advanced", "intermediate", "beginner"] as const)
+        .map((lvl) => ({
+          key: lvl,
+          label: t(`skills.levels.${lvl}`),
+          items: apiSkills.value.filter((s) => s.category === key && s.level === lvl).map((s) => s.name),
+        }))
+        .filter((l) => l.items.length > 0),
     }))
-    .filter((g) => g.items.length > 0)
+    .filter((g) => g.levels.length > 0)
 )
 
 
