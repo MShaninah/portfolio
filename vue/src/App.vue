@@ -215,7 +215,7 @@
           <div class="mt-8 grid gap-4 md:grid-cols-2">
             <ProjectCard
                 v-for="p in filteredProjects"
-                :key="p.id"
+                :key="p.slug"
                 :p="p"
                 @open="selected = $event"
             />
@@ -371,7 +371,7 @@ const socials = [
 ] as const
 
 type Project = {
-  id: string;
+  slug: string;
   title: string;
   tagline: string;
   summary: string;
@@ -465,7 +465,7 @@ const filter = ref<(typeof filters)[number]>("All");
 
 const selected = ref<string | null>(null);
 const selectedProject = computed(() =>
-    selected.value ? projects.value.find((p) => p.id === selected.value) ?? null : null
+    selected.value ? projects.value.find((p) => p.slug === selected.value) ?? null : null
 );
 
 const filteredProjects = computed(() => {

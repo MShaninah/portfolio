@@ -87,7 +87,7 @@ function open(href: string) { window.open(href, '_blank') }
 
 interface Link { label: string; href: string; icon?: any }
 interface Project {
-  id: string
+  slug: string
   title: string
   tagline: string
   summary: string

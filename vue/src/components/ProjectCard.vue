@@ -21,7 +21,7 @@
       </div>
 
       <div class="flex items-center justify-between">
-        <button class="btn-outline" @click="$emit('open', p.id)">
+        <button class="btn-outline" @click="$emit('open', p.slug)">
           View details <ArrowUpRight class="ml-2 h-4 w-4" />
         </button>
 
@@ -43,7 +43,7 @@ function open(href: string) { window.open(href, '_blank') }
 
 interface Link { label: string; href: string; icon?: any }
 interface Project {
-  id: string
+  slug: string
   title: string
   tagline: string
   summary: string
